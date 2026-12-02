@@ -1,0 +1,16 @@
+# J.I.V.I.A. — UI / AI process
+# Python 3.12+ recommended for the app environment.
+
+PySide6>=6.7,<7.0
+google-genai>=1.0
+openai>=1.40
+ollama>=0.4
+edge-tts>=7.0
+psutil>=6.0
+
+# Optional automation (safe to omit; the app degrades gracefully)
+playwright>=1.45
+PyAutoGUI>=0.9.54
+
+# Recommended once credentials move to .env
+python-dotenv>=1.0

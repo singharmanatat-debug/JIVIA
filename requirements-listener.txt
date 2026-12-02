@@ -1,0 +1,6 @@
+# J.I.V.I.A. — voice listener process
+# Python 3.12 (tested)
+
+sounddevice>=0.5
+numpy>=2.0
+SpeechRecognition>=3.10

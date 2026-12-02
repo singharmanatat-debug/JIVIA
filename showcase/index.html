@@ -1,0 +1,1123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.I.V.I.A. — Holographic Desktop AI Assistant</title>
+<meta name="description" content="J.I.V.I.A. is a voice-first, holographic desktop AI assistant built solo with Python, PySide6, and four interchangeable language-model backends.">
+<meta name="theme-color" content="#05060a">
+<meta property="og:title" content="J.I.V.I.A. — Holographic Desktop AI Assistant">
+<meta property="og:description" content="A frameless Qt dashboard with voice input, neural speech, screen vision, and desktop automation. Built from scratch in Python.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070a11'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%2356eaff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23a78bfa'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#05060a;
+    --bg-soft:#080b13;
+    --panel:rgba(11,17,27,.72);
+    --panel-solid:#0b111b;
+    --ink:#e9f4ff;
+    --muted:#93a7bd;
+    --faint:#647a92;
+    --cyan:#56eaff;
+    --violet:#a78bfa;
+    --emerald:#34d399;
+    --amber:#fbbf24;
+    --red:#fb7185;
+    --line:rgba(86,234,255,.14);
+    --line-strong:rgba(86,234,255,.32);
+    --radius:18px;
+    --radius-sm:12px;
+    --shadow:0 24px 70px -28px rgba(0,0,0,.85);
+    --mono:"SFMono-Regular",ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:16px;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:-2;
+    background:
+      radial-gradient(900px 520px at 12% -8%,rgba(86,234,255,.13),transparent 62%),
+      radial-gradient(760px 500px at 92% 4%,rgba(167,139,250,.12),transparent 64%),
+      radial-gradient(900px 700px at 50% 108%,rgba(52,211,153,.07),transparent 60%),
+      linear-gradient(180deg,#05060a 0%,#060810 45%,#05060a 100%);
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:-1;
+    pointer-events:none;
+    background-image:
+      linear-gradient(rgba(86,234,255,.035) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(86,234,255,.035) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(circle at 50% 20%,#000 0%,transparent 78%);
+    -webkit-mask-image:radial-gradient(circle at 50% 20%,#000 0%,transparent 78%);
+  }
+
+  ::selection{background:rgba(86,234,255,.28);color:#fff}
+  a{color:var(--cyan);text-decoration:none}
+  a:hover{text-decoration:underline;text-underline-offset:3px}
+  img{max-width:100%;display:block}
+
+  :focus-visible{
+    outline:2px solid var(--cyan);
+    outline-offset:3px;
+    border-radius:6px;
+  }
+
+  .skip{
+    position:absolute;
+    top:-100px;
+    left:16px;
+    z-index:100;
+    padding:10px 18px;
+    background:var(--cyan);
+    color:#04121a;
+    font-weight:700;
+    border-radius:0 0 10px 10px;
+    transition:top .2s ease;
+  }
+  .skip:focus{top:0;text-decoration:none}
+
+  .wrap{
+    width:min(1180px,calc(100% - 48px));
+    margin-inline:auto;
+  }
+
+  /* ---------- header ---------- */
+  .site-header{
+    position:sticky;
+    top:0;
+    z-index:50;
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    background:linear-gradient(180deg,rgba(5,6,10,.92),rgba(5,6,10,.62));
+    border-bottom:1px solid transparent;
+    transition:border-color .25s ease,background .25s ease;
+  }
+  .site-header.scrolled{
+    border-bottom-color:var(--line);
+    background:linear-gradient(180deg,rgba(5,6,10,.97),rgba(5,6,10,.86));
+  }
+  .header-inner{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+    min-height:66px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:11px;
+    color:var(--ink);
+    font-weight:700;
+    letter-spacing:.16em;
+    font-size:.78rem;
+    text-transform:uppercase;
+    text-decoration:none;
+    white-space:nowrap;
+  }
+  .brand:hover{text-decoration:none}
+  .brand-mark{
+    width:26px;height:26px;flex:0 0 auto;
+    border-radius:50%;
+    border:1.5px solid var(--cyan);
+    position:relative;
+    box-shadow:0 0 16px rgba(86,234,255,.45),inset 0 0 10px rgba(86,234,255,.28);
+  }
+  .brand-mark::after{
+    content:"";
+    position:absolute;inset:7px;
+    border-radius:50%;
+    background:var(--violet);
+    box-shadow:0 0 10px var(--violet);
+  }
+  .brand span{color:var(--faint);font-weight:500;letter-spacing:.1em}
+  .nav{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+  }
+  .nav a{
+    color:var(--muted);
+    font-size:.82rem;
+    font-weight:500;
+    padding:7px 11px;
+    border-radius:999px;
+    transition:color .18s ease,background .18s ease;
+    text-decoration:none;
+  }
+  .nav a:hover{color:var(--ink);background:rgba(255,255,255,.045)}
+  .nav a[aria-current="true"]{color:var(--cyan);background:rgba(86,234,255,.09)}
+  .nav .gh{
+    color:#04121a;
+    background:linear-gradient(120deg,var(--cyan),#8ef1ff);
+    font-weight:700;
+    padding:8px 15px;
+    margin-left:6px;
+    box-shadow:0 6px 22px -8px rgba(86,234,255,.8);
+  }
+  .nav .gh:hover{background:linear-gradient(120deg,#8ef1ff,var(--cyan));color:#04121a}
+
+  /* ---------- shared ---------- */
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+    padding:13px 22px;
+    border-radius:999px;
+    font-size:.9rem;
+    font-weight:650;
+    letter-spacing:.01em;
+    border:1px solid transparent;
+    transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease;
+    text-decoration:none;
+    cursor:pointer;
+  }
+  .btn:hover{text-decoration:none;transform:translateY(-2px)}
+  .btn-primary{
+    color:#04121a;
+    background:linear-gradient(120deg,var(--cyan),#9bf3ff 55%,var(--violet));
+    box-shadow:0 14px 34px -14px rgba(86,234,255,.85);
+  }
+  .btn-primary:hover{box-shadow:0 18px 40px -12px rgba(167,139,250,.7)}
+  .btn-ghost{
+    color:var(--ink);
+    border-color:var(--line-strong);
+    background:rgba(255,255,255,.02);
+  }
+  .btn-ghost:hover{border-color:var(--cyan);background:rgba(86,234,255,.07)}
+  .btn svg{width:16px;height:16px;flex:0 0 auto}
+
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+    font-family:var(--mono);
+    font-size:.7rem;
+    letter-spacing:.24em;
+    text-transform:uppercase;
+    color:var(--cyan);
+    margin:0 0 16px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:26px;height:1px;
+    background:linear-gradient(90deg,transparent,var(--cyan));
+  }
+  .eyebrow.violet{color:var(--violet)}
+  .eyebrow.violet::before{background:linear-gradient(90deg,transparent,var(--violet))}
+  .eyebrow.emerald{color:var(--emerald)}
+  .eyebrow.emerald::before{background:linear-gradient(90deg,transparent,var(--emerald))}
+
+  .section{padding:96px 0;position:relative}
+  .section-head{max-width:760px;margin-bottom:52px}
+  .section-head h2{
+    margin:0 0 16px;
+    font-size:clamp(1.75rem,3.4vw,2.7rem);
+    line-height:1.14;
+    letter-spacing:-.03em;
+    font-weight:750;
+  }
+  .section-head p{margin:0;color:var(--muted);font-size:1.02rem;max-width:64ch}
+  .section-head code{
+    font-family:var(--mono);
+    font-size:.85em;
+    color:var(--cyan);
+    background:rgba(86,234,255,.08);
+    padding:2px 6px;
+    border-radius:5px;
+  }
+
+  .card{
+    position:relative;
+    background:linear-gradient(165deg,rgba(16,24,37,.82),rgba(8,12,20,.72));
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:26px;
+    box-shadow:var(--shadow);
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:inherit;
+    padding:1px;
+    background:linear-gradient(140deg,rgba(86,234,255,.35),transparent 38%,transparent 62%,rgba(167,139,250,.28));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    mask-composite:exclude;
+    pointer-events:none;
+    opacity:.65;
+  }
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative;
+    padding:56px 0 0;
+    overflow:hidden;
+  }
+  .hero-banner{
+    position:relative;
+    border-radius:22px;
+    overflow:hidden;
+    border:1px solid var(--line);
+    box-shadow:0 40px 120px -40px rgba(86,234,255,.35),inset 0 0 0 1px rgba(255,255,255,.02);
+  }
+  .hero-banner img{width:100%;height:auto}
+  .hero-banner::after{
+    content:"";
+    position:absolute;inset:0;
+    background:linear-gradient(180deg,transparent 55%,rgba(5,6,10,.55));
+    pointer-events:none;
+  }
+  .hero-copy{max-width:840px;margin:52px auto 0;text-align:center}
+  .hero-tag{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    padding:7px 14px 7px 10px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    background:rgba(86,234,255,.05);
+    font-family:var(--mono);
+    font-size:.7rem;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:26px;
+  }
+  .pulse{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--emerald);
+    box-shadow:0 0 0 0 rgba(52,211,153,.6);
+    animation:pulse 2.4s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)}
+    70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}
+    100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}
+  }
+  .hero h1{
+    margin:0 0 22px;
+    font-size:clamp(2.35rem,6.2vw,4.5rem);
+    line-height:1.03;
+    letter-spacing:-.045em;
+    font-weight:780;
+  }
+  .hero h1 .grad{
+    background:linear-gradient(105deg,var(--cyan) 8%,#b9f7ff 38%,var(--violet) 92%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .hero-copy p.lede{
+    margin:0 auto;
+    max-width:62ch;
+    color:var(--muted);
+    font-size:1.075rem;
+    line-height:1.75;
+  }
+  .hero-actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    justify-content:center;
+    margin-top:34px;
+  }
+  .hero-meta{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:8px 22px;
+    margin-top:32px;
+    font-family:var(--mono);
+    font-size:.7rem;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    color:var(--faint);
+  }
+  .hero-meta span{display:inline-flex;align-items:center;gap:8px}
+  .hero-meta span::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--line-strong)}
+
+  /* ---------- stats ---------- */
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:1px;
+    margin-top:64px;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+    background:var(--line);
+  }
+  .stat{
+    background:linear-gradient(180deg,rgba(10,15,24,.92),rgba(6,9,15,.92));
+    padding:28px 24px;
+  }
+  .stat b{
+    display:block;
+    font-size:clamp(1.6rem,3vw,2.15rem);
+    line-height:1;
+    letter-spacing:-.04em;
+    font-weight:750;
+    color:var(--ink);
+    font-variant-numeric:tabular-nums;
+  }
+  .stat b em{font-style:normal;color:var(--cyan)}
+  .stat span{
+    display:block;
+    margin-top:9px;
+    font-family:var(--mono);
+    font-size:.66rem;
+    letter-spacing:.17em;
+    text-transform:uppercase;
+    color:var(--faint);
+  }
+
+  /* ---------- architecture ---------- */
+  .arch{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:16px;
+  }
+  .lane{
+    position:relative;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    background:linear-gradient(160deg,rgba(13,20,31,.75),rgba(7,10,17,.65));
+    padding:22px;
+  }
+  .lane-label{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    margin-bottom:16px;
+    font-family:var(--mono);
+    font-size:.68rem;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--faint);
+  }
+  .lane-label b{color:var(--cyan);font-weight:600}
+  .lane-flow{
+    display:flex;
+    align-items:stretch;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .node{
+    flex:1 1 140px;
+    min-width:130px;
+    padding:13px 14px;
+    border-radius:var(--radius-sm);
+    border:1px solid rgba(255,255,255,.07);
+    background:rgba(255,255,255,.025);
+    font-size:.82rem;
+    line-height:1.35;
+    color:var(--ink);
+  }
+  .node small{
+    display:block;
+    margin-top:5px;
+    font-family:var(--mono);
+    font-size:.62rem;
+    letter-spacing:.08em;
+    color:var(--faint);
+    text-transform:uppercase;
+  }
+  .node.accent{border-color:rgba(86,234,255,.3);background:rgba(86,234,255,.06)}
+  .node.accent small{color:rgba(86,234,255,.72)}
+  .node.violet{border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.06)}
+  .node.violet small{color:rgba(167,139,250,.78)}
+  .node.emerald{border-color:rgba(52,211,153,.28);background:rgba(52,211,153,.055)}
+  .node.emerald small{color:rgba(52,211,153,.78)}
+  .arrow{
+    align-self:center;
+    color:var(--faint);
+    font-size:.9rem;
+    flex:0 0 auto;
+  }
+  .bridge{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:14px 18px;
+    border-radius:var(--radius-sm);
+    border:1px dashed rgba(251,191,36,.36);
+    background:rgba(251,191,36,.045);
+    font-family:var(--mono);
+    font-size:.75rem;
+    color:#fcd77f;
+    letter-spacing:.02em;
+  }
+  .bridge b{color:#ffe6a8;font-weight:600}
+  .bridge .dot{
+    width:8px;height:8px;border-radius:50%;
+    background:var(--amber);
+    box-shadow:0 0 12px rgba(251,191,36,.9);
+    flex:0 0 auto;
+  }
+  .arch-foot{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px 28px;
+    margin-top:22px;
+    font-family:var(--mono);
+    font-size:.7rem;
+    color:var(--faint);
+  }
+  .arch-foot span{display:inline-flex;gap:8px;align-items:center}
+  .arch-foot i{width:6px;height:6px;border-radius:2px;background:var(--line-strong);font-style:normal}
+
+  /* ---------- feature grid ---------- */
+  .features{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:16px;
+  }
+  .feature{
+    position:relative;
+    padding:26px;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    background:linear-gradient(170deg,rgba(14,21,33,.78),rgba(7,10,17,.6));
+    transition:transform .22s ease,border-color .22s ease,background .22s ease;
+    overflow:hidden;
+  }
+  .feature::after{
+    content:"";
+    position:absolute;
+    width:180px;height:180px;
+    right:-70px;top:-70px;
+    border-radius:50%;
+    background:radial-gradient(circle,rgba(86,234,255,.16),transparent 68%);
+    opacity:0;
+    transition:opacity .25s ease;
+    pointer-events:none;
+  }
+  .feature:hover{transform:translateY(-4px);border-color:rgba(86,234,255,.3)}
+  .feature:hover::after{opacity:1}
+  .feature-ico{
+    width:40px;height:40px;
+    display:grid;place-items:center;
+    border-radius:11px;
+    border:1px solid var(--line);
+    background:rgba(86,234,255,.07);
+    color:var(--cyan);
+    margin-bottom:18px;
+  }
+  .feature-ico svg{width:20px;height:20px}
+  .feature h3{
+    margin:0 0 9px;
+    font-size:1.02rem;
+    letter-spacing:-.01em;
+    font-weight:650;
+  }
+  .feature p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.62}
+  .feature code{
+    font-family:var(--mono);
+    font-size:.82em;
+    color:#bfe9ff;
+    background:rgba(86,234,255,.08);
+    padding:1px 5px;
+    border-radius:4px;
+  }
+  .feature.wide{grid-column:span 2}
+  .feature.violet .feature-ico{color:var(--violet);background:rgba(167,139,250,.08);border-color:rgba(167,139,250,.25)}
+  .feature.emerald .feature-ico{color:var(--emerald);background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.25)}
+  .feature.violet::after{background:radial-gradient(circle,rgba(167,139,250,.15),transparent 68%)}
+  .feature.emerald::after{background:radial-gradient(circle,rgba(52,211,153,.13),transparent 68%)}
+
+  /* ---------- highlights ---------- */
+  .highlights{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:2px;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+    background:var(--line);
+  }
+  .hl{
+    background:linear-gradient(170deg,rgba(11,17,27,.94),rgba(6,9,15,.94));
+    padding:32px;
+    position:relative;
+  }
+  .hl-num{
+    font-family:var(--mono);
+    font-size:.68rem;
+    letter-spacing:.2em;
+    color:var(--cyan);
+    margin-bottom:16px;
+    display:block;
+  }
+  .hl h3{margin:0 0 10px;font-size:1.06rem;letter-spacing:-.01em;font-weight:650}
+  .hl p{margin:0;color:var(--muted);font-size:.91rem;line-height:1.66}
+  .hl .tag{
+    display:inline-block;
+    margin-top:16px;
+    font-family:var(--mono);
+    font-size:.62rem;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    color:var(--faint);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:999px;
+    padding:4px 10px;
+  }
+
+  /* ---------- security ---------- */
+  .security{
+    position:relative;
+    border-radius:calc(var(--radius) + 4px);
+    border:1px solid rgba(251,113,133,.28);
+    background:
+      radial-gradient(700px 320px at 8% 0%,rgba(251,113,133,.1),transparent 65%),
+      linear-gradient(165deg,rgba(24,13,18,.9),rgba(8,9,14,.92));
+    padding:clamp(28px,5vw,52px);
+    overflow:hidden;
+  }
+  .security::before{
+    content:"";
+    position:absolute;
+    left:0;top:0;bottom:0;
+    width:3px;
+    background:linear-gradient(180deg,var(--red),rgba(251,113,133,.1));
+  }
+  .security h2{
+    margin:0 0 14px;
+    font-size:clamp(1.6rem,3vw,2.2rem);
+    letter-spacing:-.03em;
+    line-height:1.15;
+  }
+  .security > p{color:#d8c3c8;max-width:62ch;margin:0 0 30px;font-size:.98rem}
+  .sec-grid{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:14px;
+  }
+  .sec-item{
+    padding:18px;
+    border-radius:var(--radius-sm);
+    border:1px solid rgba(251,113,133,.16);
+    background:rgba(251,113,133,.045);
+  }
+  .sec-item b{
+    display:block;
+    font-family:var(--mono);
+    font-size:.63rem;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:#fda4af;
+    margin-bottom:8px;
+  }
+  .sec-item p{margin:0;font-size:.85rem;color:#cbb7bc;line-height:1.55}
+  .sec-note{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:18px;
+    margin-top:28px;
+    padding-top:24px;
+    border-top:1px solid rgba(251,113,133,.16);
+  }
+  .sec-note p{margin:0;font-size:.85rem;color:#b9a6ab;max-width:58ch}
+  .sec-note p strong{color:#ffe4e6;font-weight:600}
+
+  /* ---------- roadmap ---------- */
+  .timeline{
+    position:relative;
+    display:grid;
+    gap:0;
+    margin-top:8px;
+  }
+  .timeline::before{
+    content:"";
+    position:absolute;
+    left:11px;top:10px;bottom:10px;
+    width:1px;
+    background:linear-gradient(180deg,var(--cyan),rgba(167,139,250,.55),rgba(52,211,153,.4),transparent);
+    opacity:.5;
+  }
+  .phase{
+    position:relative;
+    padding:0 0 34px 46px;
+  }
+  .phase:last-child{padding-bottom:0}
+  .phase::before{
+    content:"";
+    position:absolute;
+    left:5px;top:5px;
+    width:13px;height:13px;
+    border-radius:50%;
+    background:var(--bg);
+    border:2px solid var(--cyan);
+    box-shadow:0 0 0 4px rgba(86,234,255,.09);
+  }
+  .phase:nth-child(2)::before{border-color:var(--violet);box-shadow:0 0 0 4px rgba(167,139,250,.09)}
+  .phase:nth-child(3)::before{border-color:var(--emerald);box-shadow:0 0 0 4px rgba(52,211,153,.09)}
+  .phase:nth-child(4)::before{border-color:var(--amber);box-shadow:0 0 0 4px rgba(251,191,36,.09)}
+  .phase-top{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    gap:10px 14px;
+    margin-bottom:8px;
+  }
+  .phase-top h3{margin:0;font-size:1.02rem;font-weight:650;letter-spacing:-.01em}
+  .phase-top .when{
+    font-family:var(--mono);
+    font-size:.62rem;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--faint);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:999px;
+    padding:3px 9px;
+  }
+  .phase p{margin:0;color:var(--muted);font-size:.9rem;max-width:70ch}
+  .phase ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+  .phase li{
+    font-family:var(--mono);
+    font-size:.65rem;
+    letter-spacing:.04em;
+    color:#a9c0d6;
+    padding:4px 9px;
+    border-radius:5px;
+    background:rgba(255,255,255,.035);
+    border:1px solid rgba(255,255,255,.05);
+  }
+
+  /* ---------- docs ---------- */
+  .docs{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:12px;
+  }
+  .doc{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    padding:20px;
+    border:1px solid var(--line);
+    border-radius:var(--radius-sm);
+    background:rgba(255,255,255,.018);
+    color:var(--ink);
+    transition:border-color .2s ease,background .2s ease,transform .2s ease;
+    text-decoration:none;
+  }
+  .doc:hover{
+    text-decoration:none;
+    border-color:rgba(86,234,255,.34);
+    background:rgba(86,234,255,.05);
+    transform:translateY(-2px);
+  }
+  .doc .n{
+    font-family:var(--mono);
+    font-size:.62rem;
+    letter-spacing:.16em;
+    color:var(--cyan);
+  }
+  .doc b{font-size:.9rem;font-weight:600;letter-spacing:-.005em}
+  .doc span{font-size:.76rem;color:var(--faint);line-height:1.5}
+
+  /* ---------- cta / footer ---------- */
+  .cta{
+    text-align:center;
+    border:1px solid var(--line);
+    border-radius:calc(var(--radius) + 4px);
+    background:
+      radial-gradient(600px 260px at 50% 0%,rgba(86,234,255,.12),transparent 70%),
+      linear-gradient(165deg,rgba(12,19,30,.86),rgba(6,9,15,.86));
+    padding:clamp(34px,6vw,62px) 26px;
+  }
+  .cta h2{
+    margin:0 0 14px;
+    font-size:clamp(1.7rem,3.6vw,2.5rem);
+    letter-spacing:-.035em;
+    line-height:1.12;
+  }
+  .cta p{margin:0 auto 28px;color:var(--muted);max-width:56ch;font-size:.98rem}
+  .cta-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+
+  .site-footer{
+    border-top:1px solid var(--line);
+    margin-top:96px;
+    padding:38px 0 44px;
+  }
+  .footer-inner{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:18px;
+  }
+  .footer-inner p{margin:0;font-size:.78rem;color:var(--faint);max-width:56ch}
+  .footer-inner p b{color:var(--muted);font-weight:600}
+  .footer-links{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.78rem}
+  .footer-links a{color:var(--muted)}
+  .footer-links a:hover{color:var(--cyan)}
+
+  /* ---------- reveal ---------- */
+  .reveal{opacity:0;transform:translateY(18px)}
+  .reveal.in{opacity:1;transform:none;transition:opacity .6s ease,transform .6s cubic-bezier(.22,.8,.28,1)}
+  .reveal.d1{transition-delay:.06s}
+  .reveal.d2{transition-delay:.12s}
+  .reveal.d3{transition-delay:.18s}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:1000px){
+    .features{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .feature.wide{grid-column:span 2}
+    .docs{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .sec-grid{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:760px){
+    .wrap{width:calc(100% - 32px)}
+    .section{padding:70px 0}
+    .nav{display:none}
+    .hero{padding-top:28px}
+    .hero-banner{border-radius:14px}
+    .hero-copy{margin-top:36px}
+    .highlights{grid-template-columns:1fr}
+    .features{grid-template-columns:1fr}
+    .feature.wide{grid-column:span 1}
+    .docs{grid-template-columns:1fr}
+    .hl{padding:26px}
+    .stat{padding:22px 18px}
+    .lane-flow{flex-direction:column}
+    .arrow{transform:rotate(90deg);align-self:flex-start;margin-left:12px}
+    .phase{padding-left:38px}
+    .timeline::before{left:9px}
+    .phase::before{left:3px}
+  }
+  @media (max-width:480px){
+    .stats{grid-template-columns:1fr 1fr}
+    .hero-actions .btn{width:100%;justify-content:center}
+    .sec-grid{grid-template-columns:1fr}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+    .reveal{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+  <!-- ===== hero ===== -->
+  <section class="hero reveal d1">
+    <div class="hero-banner" role="img" aria-label="J.I.V.I.A. holographic banner">
+      <img src="../assets/banner.svg" alt="J.I.V.I.A. — holographic desktop assistant wordmark, cyan/violet gradient glow on dark particle background">
+    </div>
+    <div class="hero-copy">
+      <div class="hero-tag"><span class="pulse"></span>v1.0 · prototype</div>
+      <h1>J.I.V.I.A.<span class="grad"></span></h1>
+      <p class="lede">A voice-first, frameless holographic desktop assistant for Windows, built solo with Python and PySide6. It listens, speaks through a neural voice, sees your screen, automates your browser and desktop, and keeps a persistent to-do list — all behind a live-particle Qt dashboard.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://github.com" target="_blank" rel="noopener">View source on GitHub<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m0 0H3m12 0l-4 4m4-4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+        <a class="btn btn-ghost" href="#docs">Read documentation<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m0 0H3m12 0l-4 4m4-4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+      </div>
+      <div class="hero-meta">
+        <span><span>python</span>3.12 / 3.14</span>
+        <span><span>qt</span>py side 6</span>
+        <span><span>platform</span>windows</span>
+        <span><span>status</span>prototype</span>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>~870 <em>loc</em></b><span>python + launcher</span></div>
+      <div class="stat"><b>2 <em>procs</em></b><span>ui + voice listener</span></div>
+      <div class="stat"><b>4 <em>backs</em></b><span>gemini · groq · ollama · local cmds</span></div>
+      <div class="stat"><b>3 <em>themes</em></b><span>cyan · violet · emerald</span></div>
+    </div>
+  </section>
+
+  <!-- ===== architecture ===== -->
+  <section class="section reveal d2">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Architecture</p>
+        <h2>Two processes, one command center</h2>
+        <p>The UI runs on Python 3.14 with Qt; the voice listener runs on Python 3.12. They hand commands over through a small text-bridge file polled every second, so a flaky microphone never freezes the interface.</p>
+      </div>
+      <div class="arch">
+        <div class="lane reveal d3">
+          <div class="lane-label"><b>Voice process</b><span>py 3.12 · venv312</span></div>
+          <div class="lane-flow">
+            <div class="node">Microphone<small>16 kHz capture</small></div>
+            <div class="arrow">→</div>
+            <div class="node accent">SpeechRecognition<small>Google Web API</small></div>
+            <div class="arrow">→</div>
+            <div class="node accent">Bridge file<small>~/.jivia_speech_bridge.txt</small></div>
+          </div>
+        </div>
+        <div class="lane reveal d3">
+          <div class="lane-label"><b>J.I.V.I.A. UI process</b><span>py 3.14 · .venv</span></div>
+          <div class="lane-flow">
+            <div class="node">Bridge poller<small>every 1 s · dedupe</small></div>
+            <div class="arrow">→</div>
+            <div class="node accent">Command router<small>local + llm</small></div>
+            <div class="arrow">→</div>
+            <div class="node violet">LLM layer<small>gemini · groq · ollama</small></div>
+            <div class="arrow">→</div>
+            <div class="node accent">Edge-TTS<small>hi-IN-SwaraNeural</small></div>
+          </div>
+        </div>
+        <div class="bridge"><span class="dot"></span> <b>IPC:</b> text bridge file, <code>last_command</code> dedupe, <code>~/.jivia_todo_list.json</code> persistence</div>
+        <div class="arch-foot reveal d3"><span><i></i>speech queue never blocks ui</span> <span><i></i>custom paintevent, ~33 fps</span></div>
+      </div>
+    </div>
+  </section>
+  <!-- /architecture -->
+
+  <!-- ===== features ===== -->
+  <section class="section reveal d1" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow emerald">Features</p>
+        <h2>What it can do</h2>
+        <p>Voice and text input, four interchangeable backends, screen vision, browser and desktop automation, and a persistent task list — rendered by a custom Qt paint loop.</p>
+      </div>
+      <div class="features">
+        <div class="feature reveal d2">
+          <div class="feature-ico"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19 10v2a7 7 0 0 1-7 7h-1m-7 0h-1a7 7 0 0 1-7-7V2m7 3v4m8-4v4m-8 4V2m0 0v8a7 7 0 0 0-7 7h-1m-7 0h-1a7 7 0 0 0 7 7h1m-7 0h1" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+          <h3>Voice-first input</h3>
+          <p>16 kHz microphone capture, transcribed via Google Speech Recognition in a separate listener process, then handed to the UI through the text bridge.</p>
+        </div>
+        <div class="feature reveal d2">
+          <div class="feature-ico"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+          <h3>Four LLM backends</h3>
+          <p>Swap on the fly between Gemini 1.5 Flash, Groq GPT-OSS 20B/120B, Ollama Qwen 2.5 3B (local), and local command handling — one <code>query_active_ai</code> path normalizes them all.</p>
+        </div>
+        <div class="feature emerald reveal d3">
+          <div class="feature-ico"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="8" y1="21" x2="16" y2="21" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="17" x2="12" y2="21" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+          <h3>Screen vision</h3>
+          <p>On request, captures the desktop and sends the frame to Gemini vision for a spoken description of what's visible on screen.</p>
+        </div>
+        <div class="feature wide reveal d3">
+          <div class="feature-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.31 8l5.74 9.94M9.69 8l11.49 4M10.03 4l-11.49 3M22 4l-11.5 5M15 15l-6 6M4 4l9.09 9.09" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+          <h3>Browser &amp; desktop control</h3>
+          <p>Playwright browser automation (headful search sessions), PyAutoGUI clicks/moves, YouTube shortcuts, plus window repositioning (`minimize`, `top left`, `follow my cursor`).</p>
+        </div>
+        <div class="feature violet reveal d1">
+          <div class="feature-ico"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1-2-2h2a2 2 0 0 1 2 2m-3 7h3m-3 4h3m-6-4h.01M19 16a2 2 0 0 1-2-2h2a2 2 0 0 1 2 2M7 15h.01" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+          <h3>To-do list</h3>
+          <p>JSON-backed <code>~/.jivia_todo_list.json</code> survives restarts. Say `add task …` to append, `show tasks` to read it back.</p>
+        </div>
+        <div class="feature reveal d2">
+          <div class="feature-ico"><svg viewBox="0 0 24 24"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+          <h3>Neural speech</h3>
+          <p>Edge-TTS (`hi-IN-SwaraNeural`) in a background thread with a serial queue, so responses never block the UI. `stop` / `ruk jao` / `chup` clears the queue.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- /features -->
+
+  <!-- ===== highlights ===== -->
+  <section class="section reveal d2">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow violet">Engineering</p>
+        <h2>Highlights</h2>
+        <p>The technical decisions worth keeping.</p>
+      </div>
+      <div class="highlights">
+        <div class="hl reveal d3">
+          <span class="hl-num">01 · thread-safe</span>
+          <h3>Thread-safe UI updates</h3>
+          <p>All AI and TTS work runs off the Qt thread and returns through Qt signals (`response_ready`, `audio_ready`), never by touching widgets directly.</p>
+          <span class="tag">pyqt signals</span>
+        </div>
+        <div class="hl reveal d3">
+          <span class="hl-num">02 · queue</span>
+          <h3>Serial speech queue</h3>
+          <p>Overlapping responses are serialized into an MP3 playlist instead of cutting each other off — clean, interruptible audio.</p>
+          <span class="tag">edge-tts · qmediaplayer</span>
+        </div>
+        <div class="hl reveal d1">
+          <span class="hl-num">03 · two-proc</span>
+          <h3>Isolated voice pipeline</h3>
+          <p>Microphone capture is a separate Python process, so a flaky audio device or STT hiccup can't freeze the interface.</p>
+          <span class="tag">sounddevice · venv312</span>
+        </div>
+        <div class="hl reveal d1">
+          <span class="hl-num">04 · custom paint</h3>
+          <h3>Custom render loop</h3>
+          <p>The interface is painted with <code>QPainter</code> at ~33 FPS: 100 particles, CPU/RAM telemetry bars, status states, boot video — no stock Qt widgets.</p>
+          <span class="tag">qpainter · 30 ms tick</span>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- /highlights -->
+
+  <!-- ===== security ===== -->
+  <section class="section reveal d3" id="security">
+    <div class="wrap">
+      <div class="security">
+        <h2>Honest about the risks</h2>
+        <p>This is a <strong>personal prototype</strong>, not production software. The original source contains real API keys inline and an always-on microphone pipeline. Review these before publishing.</p>
+        <div class="sec-grid">
+          <div class="sec-item">
+            <b>Hardcoded keys</b>
+            <p>Gemini (`AQ.Ab8…`) and Groq (`gsk_…`) keys are inline in <code>main.py</code>. Rotate both and move credentials to environment variables.</p>
+          </div>
+          <div class="sec-item">
+            <b>Always-on mic</b>
+            <p>16 kHz capture runs in fixed 5-second chunks with no wake word. Consider VAD-based wake-word detection before any wider release.</p>
+          </div>
+          <div class="sec-item">
+            <b>Cloud screen capture</b>
+            <p>Vision sends desktop frames to Gemini. Review the privacy implications of cloud vision + continuous audio.</p>
+          </div>
+        </div>
+        <div class="sec-note">
+          <p><strong>Fixes documented.</strong> Read <a href="docs/08-SECURITY-AUDIT.md">docs/08-SECURITY-AUDIT.md</a> for severity ratings and the drop-in refactor.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- /security -->
+
+  <!-- ===== roadmap ===== -->
+  <section class="section reveal d1" id="roadmap">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Roadmap</p>
+        <h2>What ships next</h2>
+        <p>The planned evolution of J.I.V.I.A.</p>
+      </div>
+      <div class="timeline">
+        <div class="phase reveal d2">
+          <div class="phase-top"><h3>Environment config</h3><span class="when">phase 1</span></div>
+          <p>Move credentials out of source into <code>config.py</code> + <code>.env</code>; rotate both API keys first.</p>
+        </div>
+        <div class="phase reveal d3">
+          <div class="phase-top"><h3>Wake-word + VAD</h3><span class="when">phase 2</span></div>
+          <p>Replace fixed 5-second STT chunks with voice-activity detection and a wake-word trigger.</p>
+        </div>
+        <div class="phase reveal d1">
+          <div class="phase-top"><h3>Streaming</h3><span class="when">phase 3</span></div>
+          <p>Streaming LLM responses and streaming TTS for lower perceived latency.</p>
+        </div>
+        <div class="phase reveal d2">
+          <div class="phase-top"><h3>Memory + settings</h3><span class="when">phase 4</span></div>
+          <p>Conversation memory wired into prompts; settings panel for voice, hotkeys, and model defaults.</p>
+        </div>
+        <div class="phase reveal d3">
+          <div class="phase-top"><h3>Tests + packaging</h3><span class="when">later</span></div>
+          <p>Unit tests for the command router; PyInstaller / MSIX packaging for distribution.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- /roadmap -->
+
+  <!-- ===== docs ===== -->
+  <section class="section reveal d2" id="docs">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow emerald">Documentation</p>
+        <h2>Full documentation pack</h2>
+        <p>Twelve documents covering the project from concept to publishing.</p>
+      </div>
+      <div class="docs">
+        <a class="doc reveal d3" href="docs/01-PROJECT-OVERVIEW.md"><div class="n">01</div><b>Project overview</b><span>Concept, goals, scope, honest limitations.</span></a>
+        <a class="doc reveal d3" href="docs/02-ARCHITECTURE.md"><div class="n">02</div><b>Architecture</b><span>Processes, IPC, concurrency, rendering, data flow.</span></a>
+        <a class="doc reveal d3" href="docs/03-FEATURES.md"><div class="n">03</div><b>Features</b><span>Feature-by-feature implementation notes.</span></a>
+        <a class="doc reveal d1" href="docs/04-TECH-STACK.md"><div class="n">04</div><b>Tech stack</b><span>Every dependency and why it is there.</span></a>
+        <a class="doc reveal d1" href="docs/05-SETUP.md"><div class="n">05</div><b>Setup</b><span>Install, assets, credentials, troubleshooting.</span></a>
+        <a class="doc reveal d2" href="docs/06-USAGE.md"><div class="n">06</div><b>Usage</b><span>Voice/text commands, models, themes.</span></a>
+        <a class="doc reveal d2" href="docs/07-ENGINEERING-HIGHLIGHTS.md"><div class="n">07</div><b>Engineering highlights</b><span>The interesting technical decisions.</span></a>
+        <a class="doc reveal d2" href="docs/08-SECURITY-AUDIT.md"><div class="n">08</div><b>Security audit</b><span>Findings, severity, concrete fixes.</span></a>
+        <a class="doc reveal d1" href="docs/09-CASE-STUDY.md"><div class="n">09</div><b>Case study</b><span>Problem → build → outcome, STAR format.</span></a>
+        <a class="doc reveal d1" href="docs/10-ROADMAP.md"><div class="n">10</div><b>Roadmap</b><span>What ships next.</span></a>
+        <a class="doc reveal d3" href="docs/11-RESUME-AND-PITCH.md"><div class="n">11</div><b>Resume &amp; pitch</b><span>Bullets, LinkedIn copy, 30-second pitch.</span></a>
+        <a class="doc reveal d3" href="docs/12-INTERVIEW-PREP.md"><div class="n">12</div><b>Interview prep</b><span>Likely questions with grounded answers.</span></a>
+        <a class="doc reveal d3" href="docs/13-PUBLISHING-GUIDE.md"><div class="n">13</div><b>Publishing guide</b><span>How to ship this safely as a portfolio repo.</span></a>
+      </div>
+    </div>
+  </section>
+  <!-- /docs -->
+
+  <!-- ===== cta ===== -->
+  <section class="cta reveal d1">
+    <div class="wrap">
+      <h2>Explore the project</h2>
+      <p>Browse the documentation pack, review the security audit, or open the interactive showcase.</p>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="docs/01-PROJECT-OVERVIEW.md">Start with overview<svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+        <a class="btn btn-ghost" href="docs/08-SECURITY-AUDIT.md">Read security audit<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m0 0H3m12 0l-4 4m4-4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>Built by <b>Sunal</b> · J.I.V.I.A. is a personal prototype — see <a href="#security">the security audit</a> before publishing.</p>
+    <nav class="footer-links">
+      <a href="#docs">Documentation</a>
+      <a href="#security">Security audit</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#features">Features</a>
+    </nav>
+  </div>
+</footer>
+<script>
+  (function(){
+    var header = document.querySelector('.site-header');
+    var last = 0;
+    window.addEventListener('scroll', function(){
+      var y = window.scrollY;
+      if (y > 40 && last <= 40) header.classList.add('scrolled');
+      if (y <= 40 && last > 40) header.classList.remove('scrolled');
+      last = y;
+    }, {passive:true});
+
+    var obs = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting) e.target.classList.add('in');
+      });
+    }, {threshold:0.12});
+    document.querySelectorAll('.reveal').forEach(function(el){ obs.observe(el); });
+
+    document.querySelectorAll('a[href^="#"]').forEach(function(a){
+      a.addEventListener('click', function(ev){
+        var id = a.getAttribute('href').slice(1);
+        var el = document.getElementById(id);
+        if (el){ ev.preventDefault(); el.scrollIntoView({behavior:'smooth',block:'start'}); }
+      });
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+# ---- Secrets ----------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.key
+secrets.json
+
+# ---- Python -----------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ---- Virtual environments --------------------------------------------
+.venv/
+venv/
+venv312/
+env/
+ENV/
+
+# ---- App runtime artifacts -------------------------------------------
+*.mp3
+*.wav
+*.log
+.jivia_speech_bridge.txt
+.jivia_memory_core.json
+.jivia_todo_list.json
+
+# ---- OS / editors -----------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+
+# ---- Media (keep the repo light; link demos instead) ------------------
+assets/screenshots/*.png
+assets/screenshots/*.jpg
+assets/screenshots/*.gif
+assets/screenshots/*.mp4
+!assets/screenshots/README.md
